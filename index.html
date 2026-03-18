@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Impulso Digital - Extractor Master</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        /* CSS: El diseño responsivo y "Cyberpunk-Minimalista" */
+        :root {
+            --bg-color: #0a0e17;
+            --card-bg: #111827;
+            --text-color: #e5e7eb;
+            --accent: #00f2fe; /* Azul Cyan neón */
+            --accent-hover: #4facfe; /* Azul más oscuro al pasar el mouse */
+            --border: #1f2937;
+            --error: #ef4444;
+            --success: #10b981;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 40px;
+            width: 100%;
+            max-width: 500px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            transition: transform 0.3s ease;
+        }
+
+        .container:hover {
+            transform: translateY(-5px);
+            border-color: var(--accent);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            font-weight: 600;
+            color: var(--text-color);
+        }
+
+        .header span {
+            color: var(--accent);
+        }
+
+        .header p {
+            color: #9ca3af;
+            font-size: 14px;
+            margin-top: 5px;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            color: #d1d5db;
+        }
+
+        input[type="url"] {
+            width: 100%;
+            padding: 12px 15px;
+            background-color: rgba(255,255,255,0.05);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-color);
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+
+        input[type="url"]:focus {
+            outline: none;
+            border-color: var(--accent);
+            background-color: rgba(255,255,255,0.1);
+            box-shadow: 0 0 10px rgba(0, 242, 254, 0.2);
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(45deg, #4facfe 0%, #00f2fe 100%);
+            border: none;
+            border-radius: 8px;
+            color: #000;
+            font-weight: 600;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 242, 254, 0.3);
+        }
+
+        button:hover {
+            background: linear-gradient(45deg, #00f2fe 0%, #4facfe 100%);
+            box-shadow: 0 6px 20px rgba(0, 242, 254, 0.5);
+            transform: scale(1.02);
+        }
+
+        button:disabled {
+            background: #4b5563;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .status {
+            margin-top: 25px;
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 14px;
+            text-align: center;
+            display: none; /* Oculto por defecto */
+        }
+
+        .status.processing {
+            display: block;
+            background-color: rgba(79, 172, 254, 0.1);
+            color: var(--accent);
+            border: 1px solid rgba(0, 242, 254, 0.3);
+            animation: pulse 2s infinite;
+        }
+
+        .status.success {
+            display: block;
+            background-color: rgba(16, 185, 129, 0.1);
+            color: var(--success);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+
+        .status.error {
+            display: block;
+            background-color: rgba(239, 68, 68, 0.1);
+            color: var(--error);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+
+        @keyframes pulse {
+            0% { opacity: 0.6; }
+            50% { opacity: 1; }
+            100% { opacity: 0.6; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Impulso <span>Digital</span></h1>
+            <p>Extractor Master de Contenido Viral</p>
+        </div>
+        
+        <form id="extractorForm">
+            <div class="input-group">
+                <label for="videoUrl">Pega el link del video (TikTok, Reel, Shorts)</label>
+                <input type="url" id="videoUrl" placeholder="https://www.instagram.com/reel/..." required>
+            </div>
+            
+            <button type="submit" id="submitBtn">Procesar Contenido</button>
+        </form>
+        
+        <div id="statusMessage" class="status"></div>
+    </div>
+
+    <script>
+        /* JAVASCRIPT: La lógica de comunicación local con n8n */
+        const form = document.getElementById('extractorForm');
+        const urlInput = document.getElementById('videoUrl');
+        const submitBtn = document.getElementById('submitBtn');
+        const statusMsg = document.getElementById('statusMessage');
+
+        // Configuración de tu n8n Local
+        // Si cambiaste el puerto predeterminado (5678), ajústalo aquí.
+        const N8N_WEBHOOK_URL = 'http://localhost:5678/webhook-test/impulso-digital-local';
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault(); // Evita que la página se recargue
+
+            const url = urlInput.value.trim();
+            if (!url) return;
+
+            // 1. Estado de "Procesando"
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Enviando a n8n...';
+            statusMsg.className = 'status processing';
+            statusMsg.textContent = '⏳ Conectando con tu servidor n8n local...';
+
+            try {
+                // 2. Enviar la solicitud POST a n8n
+                // Usamos 'no-cors' para evitar problemas de seguridad local si n8n no está configurado con CORS.
+                // n8n recibirá el JSON pero el navegador no leerá la respuesta (lo cual no necesitamos).
+                const response = await fetch(N8N_WEBHOOK_URL, {
+                    method: 'POST',
+                    mode: 'no-cors', // Importante para local sin HTTPS
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        videoUrl: url,
+                        timestamp: new Date().toISOString(),
+                        origin: 'VS Code Frontend'
+                    })
+                });
+
+                // 3. Estado de "Éxito"
+                // Como usamos 'no-cors', no podemos leer response.ok. 
+                // Asumimos que si no saltó al 'catch', el mensaje se envió.
+                statusMsg.className = 'status success';
+                statusMsg.textContent = '✅ ¡Recibido! Tu n8n local está descargando el video ahora mismo.';
+                urlInput.value = ''; // Limpiar el input
+
+            } catch (error) {
+                // 4. Estado de "Error"
+                statusMsg.className = 'status error';
+                statusMsg.textContent = `❌ Error: No se pudo conectar con n8n local. Asegúrate de que n8n esté corriendo en http://localhost:5678 y que el Webhook esté activo.`;
+                console.error('Error de conexión:', error);
+            } finally {
+                // Restaurar el botón
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Procesar Contenido';
+            }
+        });
+    </script>
+</body>
+</html>
